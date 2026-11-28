@@ -87,16 +87,11 @@ def run_correlation():
         severity = get_severity_label(confidence)
         severity_counts[severity] += 1
 
-        # Mark as correlated if confidence is HIGH or CRITICAL
+        # Recompute flag each run, using one database connection
         if confidence >= 50:
-            mark_correlated(ioc['indicator'])
             correlated_count += 1
 
-            # Update confidence score in database
-            cursor.execute("""
-                UPDATE iocs SET is_correlated = 1
-                WHERE indicator = ?
-            """, (ioc['indicator'],))
+        cursor.execute("UPDATE iocs SET is_correlated = ? WHERE indicator = ?", (int(confidence >= 50), ioc['indicator']))
 
     conn.commit()
     conn.close()

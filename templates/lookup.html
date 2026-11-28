@@ -75,6 +75,12 @@ window.onload = function() {
     }
 }
 
+function escapeHTML(value) {
+    const node = document.createElement('span');
+    node.textContent = String(value ?? '');
+    return node.innerHTML;
+}
+
 async function doLookup() {
     const query = document.getElementById('lookupInput').value.trim();
     if (!query) return;
@@ -91,6 +97,7 @@ async function doLookup() {
         });
 
         const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Lookup failed");
 
         document.getElementById('loading').style.display = 'none';
         document.getElementById('results').style.display = 'block';
@@ -105,29 +112,29 @@ async function doLookup() {
                 <div class="row g-2">
                     <div class="col-6 col-md-3">
                         <div class="text-muted small">Type</div>
-                        <div class="text-white">${ioc.type}</div>
+                        <div class="text-white">${escapeHTML(ioc.type)}</div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="text-muted small">Threat</div>
-                        <div class="text-white">${ioc.threat_type || 'unknown'}</div>
+                        <div class="text-white">${escapeHTML(ioc.threat_type || 'unknown')}</div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="text-muted small">Country</div>
-                        <div class="text-white">${ioc.country || '—'}</div>
+                        <div class="text-white">${escapeHTML(ioc.country || '—')}</div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="text-muted small">Abuse Score</div>
                         <div class="fw-bold ${ioc.abuse_score > 70 ? 'text-danger' : ioc.abuse_score > 30 ? 'text-warning' : 'text-success'}">
-                            ${ioc.abuse_score}%
+                            ${escapeHTML(ioc.abuse_score)}%
                         </div>
                     </div>
                     <div class="col-12">
                         <div class="text-muted small">ASN</div>
-                        <div class="text-white font-monospace small">${ioc.asn || '—'}</div>
+                        <div class="text-white font-monospace small">${escapeHTML(ioc.asn || '—')}</div>
                     </div>
                     <div class="col-12">
                         <div class="text-muted small">Source</div>
-                        <div class="text-white small">${ioc.source}</div>
+                        <div class="text-white small">${escapeHTML(ioc.source)}</div>
                     </div>
                 </div>
             `;
@@ -140,11 +147,11 @@ async function doLookup() {
         const vt = data.virustotal;
 
         if (vt && !vt.error) {
-            const malicious = vt.malicious || 0;
-            const total = vt.total_vendors || 0;
-            const pct = total > 0 ? Math.round((malicious / total) * 100) : 0;
+            const malicious = Math.max(0, Number(vt.malicious) || 0);
+            const total = Math.max(0, Number(vt.total_vendors) || 0);
+            const pct = total > 0 ? Math.min(100, Math.round((malicious / total) * 100)) : 0;
             const color = malicious > 10 ? 'danger' : malicious > 0 ? 'warning' : 'success';
-            const label = malicious > 10 ? 'MALICIOUS' : malicious > 0 ? 'SUSPICIOUS' : 'CLEAN';
+            const label = malicious > 10 ? 'MALICIOUS' : malicious > 0 ? 'SUSPICIOUS' : 'NO MALICIOUS DETECTIONS';
 
             vtDiv.innerHTML = `
                 <div class="d-flex align-items-center gap-3 mb-3">
@@ -165,16 +172,16 @@ async function doLookup() {
                 ${vt.threat_names && vt.threat_names.length > 0 ? `
                 <div class="mt-2">
                     <div class="text-muted small mb-1">Threat names detected:</div>
-                    ${vt.threat_names.map(n => `<span class="badge bg-danger me-1">${n}</span>`).join('')}
+                    ${vt.threat_names.map(n => `<span class="badge bg-danger me-1">${escapeHTML(n)}</span>`).join('')}
                 </div>` : ''}
                 ${vt.categories && vt.categories.length > 0 ? `
                 <div class="mt-2">
                     <div class="text-muted small mb-1">Categories:</div>
-                    ${vt.categories.map(c => `<span class="badge bg-secondary me-1">${c}</span>`).join('')}
+                    ${vt.categories.map(c => `<span class="badge bg-secondary me-1">${escapeHTML(c)}</span>`).join('')}
                 </div>` : ''}
             `;
         } else {
-            vtDiv.innerHTML = `<p class="text-muted small mb-0">${vt ? vt.error : 'No VirusTotal data'}</p>`;
+            vtDiv.innerHTML = `<p class="text-muted small mb-0">${escapeHTML(vt ? vt.error : 'No VirusTotal data')}</p>`;
         }
 
     } catch(e) {

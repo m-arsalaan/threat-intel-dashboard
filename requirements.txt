@@ -1,4 +1,4 @@
 flask
 requests
 python-dotenv
-apscheduler
+apscheduler>=3.10,<4

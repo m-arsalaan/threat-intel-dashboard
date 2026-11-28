@@ -26,11 +26,11 @@ OTX_LIMIT = 50
 def validate_config():
     """Check all required API keys are set before app starts"""
     missing = []
-    if not OTX_API_KEY:
+    if not OTX_API_KEY or OTX_API_KEY.startswith('your_'):
         missing.append("OTX_API_KEY")
-    if not ABUSEIPDB_API_KEY:
+    if not ABUSEIPDB_API_KEY or ABUSEIPDB_API_KEY.startswith('your_'):
         missing.append("ABUSEIPDB_API_KEY")
-    if not VIRUSTOTAL_API_KEY:
+    if not VIRUSTOTAL_API_KEY or VIRUSTOTAL_API_KEY.startswith('your_'):
         missing.append("VIRUSTOTAL_API_KEY")
     if missing:
         raise ValueError(

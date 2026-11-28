@@ -6,6 +6,8 @@ from collectors.abuseipdb import enrich_all_ips
 from collectors.virustotal import lookup_ip, lookup_domain, lookup_hash
 from utils.logger import logger
 import re
+import ipaddress
+import os
 
 app = Flask(__name__)
 
@@ -43,8 +45,10 @@ def api_lookup():
     Accepts an indicator (IP, domain, hash) and returns
     combined results from our database + VirusTotal.
     """
-    data = request.get_json()
-    query = data.get("query", "").strip()
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("query"), str):
+        return jsonify({"error": "Provide a JSON object with a string query"}), 400
+    query = data["query"].strip()
 
     if not query:
         return jsonify({"error": "No query provided"}), 400
@@ -58,6 +62,15 @@ def api_lookup():
     if re.search(r'[;\'"\\]', query):
         return jsonify({"error": "Invalid characters in query"}), 400
 
+    is_hash = bool(re.fullmatch(r"[a-fA-F0-9]{32}|[a-fA-F0-9]{40}|[a-fA-F0-9]{64}", query))
+    try:
+        ipaddress.ip_address(query)
+        is_ip = True
+    except ValueError:
+        is_ip = False
+    is_domain = len(query) <= 253 and "." in query and not re.fullmatch(r"[0-9.]+", query) and all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label) for label in query.rstrip(".").split("."))
+    if not (is_hash or is_ip or is_domain):
+        return jsonify({"error": "Enter a valid IP, domain or file hash"}), 400
     logger.info(f"Lookup query received: {query}")
 
     # Search local database first
@@ -67,11 +80,11 @@ def api_lookup():
     vt_result = None
 
     # Hash: 32 chars MD5, 40 chars SHA1, 64 chars SHA256
-    if re.match(r'^[a-fA-F0-9]{32}$|^[a-fA-F0-9]{40}$|^[a-fA-F0-9]{64}$', query):
+    if is_hash:
         vt_result = lookup_hash(query)
         query_type = "hash"
     # IP address
-    elif re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', query):
+    elif is_ip:
         vt_result = lookup_ip(query)
         query_type = "ip"
     # Domain
@@ -106,7 +119,7 @@ def api_refresh():
         })
     except Exception as e:
         logger.error(f"Refresh failed: {e}")
-        return jsonify({"success": False, "message": str(e)}), 500
+        return jsonify({"success": False, "message": "Refresh failed; see server logs"}), 500
 
 
 @app.route("/api/stats")
@@ -122,5 +135,6 @@ if __name__ == "__main__":
     init_db()
     from scheduler import start_scheduler
     start_scheduler()
-    logger.info("Threat Intelligence Dashboard starting on http://0.0.0.0:5000")
-    app.run(debug=False, host="0.0.0.0", port=5000)
+    host = os.getenv("THREATINTEL_HOST", "127.0.0.1")
+    logger.info(f"Threat Intelligence Dashboard starting on http://{host}:5000")
+    app.run(debug=False, host=host, port=5000)
