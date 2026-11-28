@@ -109,9 +109,8 @@ def api_refresh():
     """Manually trigger IOC feed refresh"""
     try:
         logger.info("Manual feed refresh triggered")
-        count = fetch_otx_pulses()
-        from correlator.ioc_correlator import run_correlation
-        run_correlation()
+        from scheduler import refresh_all
+        count = refresh_all()
         logger.info(f"Manual refresh complete — {count} IOCs processed")
         return jsonify({
             "success": True,

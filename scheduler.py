@@ -4,6 +4,10 @@ from collectors.abuseipdb import enrich_all_ips
 from correlator.ioc_correlator import run_correlation
 from database.db import init_db
 import config
+from threading import Lock
+from utils.logger import logger
+
+_refresh_lock = Lock()
 
 
 def refresh_all():
@@ -13,11 +17,17 @@ def refresh_all():
     2. Enrich IPs with AbuseIPDB scores
     3. Run correlation engine
     """
-    print("[SCHEDULER] Starting scheduled refresh...")
-    count = fetch_otx_pulses()
-    print(f"[SCHEDULER] Fetched {count} IOCs")
-    run_correlation()
-    print("[SCHEDULER] Refresh complete")
+    if not _refresh_lock.acquire(blocking=False):
+        raise RuntimeError("Refresh already running")
+    try:
+        logger.info("Starting refresh")
+        count = fetch_otx_pulses()
+        enrich_all_ips()
+        run_correlation()
+        logger.info("Refresh complete")
+        return count
+    finally:
+        _refresh_lock.release()
 
 
 def start_scheduler():

@@ -91,7 +91,7 @@ def run_correlation():
         if confidence >= 50:
             correlated_count += 1
 
-        cursor.execute("UPDATE iocs SET is_correlated = ? WHERE indicator = ?", (int(confidence >= 50), ioc['indicator']))
+        cursor.execute("UPDATE iocs SET is_correlated = ?, confidence_score = ? WHERE indicator = ?", (int(confidence >= 50), confidence, ioc['indicator']))
 
     conn.commit()
     conn.close()

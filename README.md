@@ -37,7 +37,7 @@ This is the same pipeline used by commercial tools like ThreatConnect and MISP �
 
 ## MITRE ATT&CK Mapping
 
-Each IOC type collected by this tool maps to specific MITRE ATT&CK tactics and techniques used by real threat actors:
+These illustrative mappings describe possible uses of IOC types, not verified attack-stage attribution.
 
 | IOC Type | ATT&CK Tactic | Technique | Example |
 |---|---|---|---|
@@ -71,7 +71,7 @@ Understanding these mappings means a SOC analyst can use this tool not just to f
 
 - **Live IOC ingestion** from AlienVault OTX (malicious IPs, domains, file hashes)
 - **IP enrichment** via AbuseIPDB — abuse confidence score 0–100%
-- **Geolocation** via ip-api.com — country, city, ASN, ISP
+- **IP metadata** via AbuseIPDB — country and ISP; plaintext geolocation disabled
 - **Hash/IP/domain lookup** via VirusTotal — vendor detection count and threat names
 - **Correlation engine** — confidence scoring across pulse count, abuse score, and threat type
 - **Severity classification** — CRITICAL / HIGH / MEDIUM / LOW per IOC
@@ -80,7 +80,7 @@ Understanding these mappings means a SOC analyst can use this tool not just to f
 - **Sortable IOC table** — click any column header to sort
 - **Timestamped logging** — all activity logged to `logs/` directory
 - **Input validation** — all lookup queries sanitized before processing
-- **ISO 27001 compliance mapping** — IOC findings mapped to Annex A controls with severity ratings and remediation recommendations
+- **ISO 27001:2013 illustrative control mapping (not proof of compliance)** — IOC findings mapped to Annex A controls with severity ratings and remediation recommendations
 ---
 
 ## Tech Stack
@@ -198,7 +198,7 @@ VIRUSTOTAL_API_KEY=your_key_here
 python3 app.py
 ```
 
-Open your browser at `http://127.0.0.1:5000`
+Open your browser at `http://127.0.0.1:5000`. The default listener is local only; do not expose the development server to untrusted networks. Refresh may take several minutes due to API limits. Existing pulse counts are recalculated as indicators are re-ingested with identifiable OTX pulse IDs.
 
 ---
 

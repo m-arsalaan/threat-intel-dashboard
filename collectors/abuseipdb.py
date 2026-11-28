@@ -1,5 +1,6 @@
 import requests
 import time
+import ipaddress
 import config
 
 from database.db import get_all_iocs, save_ioc
@@ -110,7 +111,7 @@ def enrich_all_ips():
 
     logger.info("Starting IP enrichment...")
 
-    all_iocs = get_all_iocs(limit=500)
+    all_iocs = get_all_iocs(limit=100)
 
     # Filter only IP IOCs
     ip_iocs = [
@@ -128,18 +129,16 @@ def enrich_all_ips():
         ip = ioc['indicator']
 
         # Skip private/local IPs
-        if ip.startswith((
-            "192.168.",
-            "10.",
-            "172.16.",
-            "127.",
-            "1.2.3."
-        )):
+        try:
+            if not ipaddress.ip_address(ip).is_global:
+                skipped += 1
+                continue
+        except ValueError:
             skipped += 1
             continue
 
         # Geolocation
-        geo = get_geolocation(ip)
+        geo = None  # Avoid sending indicators over plaintext HTTP
 
         # AbuseIPDB lookup
         abuse_data = enrich_ip_with_abuseipdb(ip)

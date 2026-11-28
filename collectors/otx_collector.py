@@ -38,7 +38,7 @@ def fetch_otx_pulses():
 
         if response.status_code != 200:
             logger.info(f"Error: API returned status {response.status_code}")
-            return 0
+            raise RuntimeError("OTX collection failed; see logs")
 
         data = response.json()
         pulses = data.get("results", [])
@@ -48,6 +48,9 @@ def fetch_otx_pulses():
         for pulse in pulses:
 
             pulse_name = pulse.get("name", "Unknown")
+            pulse_id = pulse.get("id")
+            if not pulse_id:
+                continue
             indicators = pulse.get("indicators", [])
 
             logger.info(
@@ -89,7 +92,8 @@ def fetch_otx_pulses():
                     indicator=ioc_value,
                     ioc_type=ioc_type,
                     threat_type=threat_type,
-                    source="AlienVault OTX"
+                    source="AlienVault OTX",
+                    pulse_id=pulse_id
                 )
 
                 total_saved += 1
